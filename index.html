@@ -65,7 +65,11 @@ let state = { city: null, district: null, station: null, klad: null, product: nu
 let section = "shop";
 
 async function init() {
-  const [pRes, dRes] = await Promise.all([fetch("products.json"), fetch("data.json")]);
+  const v = Date.now();
+  const [pRes, dRes] = await Promise.all([
+    fetch("products.json?v=" + v),
+    fetch("data.json?v=" + v)
+  ]);
   PRODUCTS = (await pRes.json()).products || [];
   DATA = await dRes.json();
   bindFooter();
