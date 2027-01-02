@@ -1,6 +1,221 @@
-<!doctype html> <html lang="ru"> <head>   <meta charset="utf-8">   <meta name="viewport" content="width=device-width, initial-scale=1">   <title>DonarShop</title>   <style> body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0b14;color:#fff;margin:0;display:grid;place-items:center;min-height:100vh;padding:24px} .card{max-width:520px;width:100%; background:#151528; border:1px solid rgba(255,255,255,.08); border-radius:20px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.4)} h1{margin:0 0 8px; font-size:28px} p{margin:0 0 16px; color:rgba(255,255,255,.8)} .btn{display:inline-block; text-decoration:none; background:linear-gradient(90deg,#9b5cff,#b54bff);
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DonarShop — твой магазин</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+       background:linear-gradient(160deg,#0b0b1a 0%,#1a0b2e 50%,#2a0b3e 100%);
+       color:#fff;min-height:100vh;padding-bottom:90px}
+  header{padding:20px 16px 8px;text-align:center}
+  header h1{margin:0 0 4px;font-size:1.6rem}
+  header p{margin:0;color:#9a8ab8;font-size:.85rem}
+  .step{color:#c084fc;font-size:.78rem;margin-top:6px}
+  .section{padding:12px 16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+       color:#e6dcff;border-radius:12px;padding:12px;font-size:.9rem;cursor:pointer;text-align:center}
+  .btn:active{opacity:.7}
+  .btn.active{background:linear-gradient(90deg,#7c3aed,#c026d3);color:#fff;border-color:transparent}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;padding:8px 14px;border-radius:20px;border:none;
+       background:rgba(255,255,255,.07);color:#cbb8e8;font-size:.82rem;cursor:pointer}
+  .tab.active{background:linear-gradient(90deg,#7c3aed,#c026d3);color:#fff}
+  .card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+        border-radius:16px;padding:14px;margin-bottom:10px}
+  .card h3{margin:0 0 4px;font-size:1rem}
+  .desc{color:#a898c8;font-size:.82rem;line-height:1.4;margin:0 0 8px}
+  .meta{display:flex;justify-content:space-between;align-items:center}
+  .price{font-weight:700}
+  .rating{color:#facc15;font-size:.82rem}
+  .act{margin-top:8px;width:100%;padding:11px;border:none;border-radius:12px;
+       background:linear-gradient(90deg,#7c3aed,#c026d3);color:#fff;font-weight:600;cursor:pointer}
+  .muted{color:#8a7aa8;font-size:.8rem}
+  .back{margin:8px 16px;display:inline-block;color:#c084fc;font-size:.85rem;cursor:pointer}
+  .list-item{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px;font-size:.85rem}
+  footer{position:fixed;bottom:0;left:0;right:0;background:#0e0a1c;border-top:1px solid rgba(255,255,255,.08);
+         display:flex;justify-content:space-around;padding:10px 0}
+  footer button{background:none;border:none;color:#8a7aa8;font-size:.75rem;cursor:pointer}
+  footer button.active{color:#c084fc}
+</style>
+</head>
+<body>
+<header>
+  <h1>💊 DonarShop</h1>
+  <p>клады 24/7 · любой город</p>
+  <div class="step" id="step">Шаг 1 из 5 — выбери город</div>
+</header>
 
-color:#fff; padding:12px 16px; border-radius:14px; font-weight:700} .note{margin-top:12px; font-size:12px; color:rgba(255,255,255,.6)} </style> </head> <body>   <div class="card">     <h1>DonarShop — твой магазин</h1>     <p>✅ от 0.5 г до опта
-✅ клады по городам и станциям
-✅ оплата ЮMoney / BTC / ETH / TRX
-✅ проверка 5–10 минут</p>     <a class="btn" href="https://t.me/Donarshop1_bot">Открыть бота</a>     <div class="note">Промокод 2027 — минус 15%</div>   </div> </body> </html>
+<main id="app"></main>
+
+<footer>
+  <button data-sec="shop" class="active">🛍 Магазин</button>
+  <button data-sec="reviews">⭐ Отзывы</button>
+  <button data-sec="jobs">🕶 Работа</button>
+  <button data-sec="support">🆘 Поддержка</button>
+  <button data-sec="about">ℹ️ Инфо</button>
+</footer>
+
+<script>
+let DATA = null, PRODUCTS = [];
+let state = { city: null, district: null, station: null, klad: null, product: null, cat: "Все" };
+let section = "shop";
+
+async function init() {
+  const [pRes, dRes] = await Promise.all([fetch("products.json"), fetch("data.json")]);
+  PRODUCTS = (await pRes.json()).products || [];
+  DATA = await dRes.json();
+  bindFooter();
+  render();
+}
+
+function bindFooter() {
+  document.querySelectorAll("footer button").forEach(b => {
+    b.onclick = () => {
+      section = b.dataset.sec;
+      document.querySelectorAll("footer button").forEach(x => x.classList.toggle("active", x === b));
+      render();
+    };
+  });
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function render() {
+  const app = document.getElementById("app");
+  if (section === "reviews") { app.innerHTML = renderReviews(); return; }
+  if (section === "jobs") { app.innerHTML = renderJobs(); return; }
+  if (section === "support") { app.innerHTML = renderSupport(); return; }
+  if (section === "about") { app.innerHTML = renderAbout(); return; }
+  app.innerHTML = renderShop();
+  document.getElementById("step").textContent = stepText();
+  document.querySelectorAll("[data-city]").forEach(el => el.onclick = () => { state.city = el.dataset.city; state.district = null; state.station = null; render(); });
+  document.querySelectorAll("[data-dist]").forEach(el => el.onclick = () => { state.district = el.dataset.dist; state.station = null; render(); });
+  document.querySelectorAll("[data-tab]").forEach(el => el.onclick = () => { state.cat = el.dataset.tab; render(); });
+  document.querySelectorAll("[data-prod]").forEach(el => el.onclick = () => { state.product = Number(el.dataset.prod); state.station = null; state.klad = null; render(); });
+  document.querySelectorAll("[data-station]").forEach(el => el.onclick = () => { state.station = el.dataset.station; state.klad = null; render(); });
+  document.querySelectorAll("[data-klad]").forEach(el => el.onclick = () => { state.klad = Number(el.dataset.klad); render(); });
+  document.querySelectorAll("[data-back]").forEach(el => el.onclick = () => {
+    const w = el.dataset.back;
+    if (w === "city") { state.city = null; state.district = null; state.station = null; state.product = null; }
+    if (w === "dist") { state.district = null; state.station = null; state.product = null; }
+    if (w === "product") { state.product = null; state.station = null; state.klad = null; }
+    if (w === "station") { state.station = null; state.klad = null; }
+    render();
+  });
+  document.querySelectorAll("[data-pay]").forEach(el => el.onclick = () => payInBot());
+}
+
+function stepText() {
+  if (!state.city) return "Шаг 1 из 5 — выбери город";
+  if (!state.district) return "Шаг 2 из 5 — выбери район";
+  if (!state.product) return "Шаг 3 из 5 — выбери товар";
+  if (!state.station) return "Шаг 4 из 5 — выбери станцию";
+  if (state.klad === null) return "Шаг 5 из 5 — выбери тип клада";
+  return "Готово — оплата в боте";
+}
+
+function renderShop() {
+  if (!state.city) {
+    return `<div class="section"><div class="grid2">` +
+      Object.keys(DATA.cities).map(c => `<button class="btn" data-city="${esc(c)}">🌍 ${esc(c)}</button>`).join("") +
+      `</div></div>`;
+  }
+  if (!state.district) {
+    const dists = Object.keys(DATA.cities[state.city]);
+    return `<div class="back" data-back="city">⬅️ ${esc(state.city)}</div>
+      <div class="section"><div class="grid2">` +
+      dists.map(d => `<button class="btn" data-dist="${esc(d)}">🏘 ${esc(d)}</button>`).join("") +
+      `</div></div>`;
+  }
+  if (state.product === null) {
+    const cats = ["Все", ...new Set(PRODUCTS.map(p => p.cat))];
+    const list = state.cat === "Все" ? PRODUCTS : PRODUCTS.filter(p => p.cat === state.cat);
+    return `<div class="back" data-back="dist">⬅️ ${esc(state.city)} / ${esc(state.district)}</div>
+      <div class="tabs">` + cats.map(c => `<button class="tab ${c === state.cat ? "active" : ""}" data-tab="${esc(c)}">${esc(c)}</button>`).join("") + `</div>
+      <div class="section">` +
+      list.map(p => `<div class="card">
+        <h3>${esc(p.name)}</h3>
+        <p class="desc">${esc(p.desc || "")}</p>
+        <div class="meta"><span class="price">${p.price} ₽ <span class="muted">/ ${esc(p.unit)}</span></span><span class="rating">${p.rating}★</span></div>
+        <button class="act" data-prod="${p.id}">Выбрать станцию</button>
+      </div>`).join("") + `</div>`;
+  }
+  const prod = PRODUCTS.find(p => p.id === state.product);
+  if (!state.station) {
+    const stations = DATA.cities[state.city][state.district];
+    return `<div class="back" data-back="product">⬅️ ${esc(prod.name)}</div>
+      <div class="section"><h3>${esc(prod.name)} — ${prod.price} ₽ / ${esc(prod.unit)}</h3>
+      <p class="muted">Выбери станцию в районе ${esc(state.district)}:</p>
+      <div class="grid2">` +
+      stations.map(s => `<button class="btn" data-station="${esc(s)}">🚇 ${esc(s)}</button>`).join("") +
+      `</div></div>`;
+  }
+  if (state.klad === null) {
+    return `<div class="back" data-back="station">⬅️ ${esc(state.station)}</div>
+      <div class="section"><h3>Тип клада</h3><div class="grid2">` +
+      DATA.klad.map((k, i) => `<button class="btn" data-klad="${i}">${esc(k)}</button>`).join("") +
+      `</div></div>`;
+  }
+  const total = prod.price;
+  return `<div class="back" data-back="station">⬅️ Изменить станцию</div>
+    <div class="section">
+      <div class="card">
+        <h3>${esc(prod.name)}</h3>
+        <p class="desc">${esc(prod.desc || "")}</p>
+        <p class="muted">🌍 ${esc(state.city)} / ${esc(state.district)} / 🚇 ${esc(state.station)}</p>
+        <p class="muted">Тип клада: ${esc(DATA.klad[state.klad])}</p>
+        <div class="meta"><span class="price">${total} ₽</span><span class="rating">${prod.rating}★</span></div>
+        <button class="act" data-pay="1">Оплатить в боте →</button>
+        <p class="muted" style="margin-top:8px">Промокод <b>2027</b> — минус 15% (ввести в боте)</p>
+      </div>
+    </div>`;
+}
+
+function payInBot() {
+  const prod = PRODUCTS.find(p => p.id === state.product);
+  const cityIdx = Object.keys(DATA.cities).indexOf(state.city);
+  const distIdx = Object.keys(DATA.cities[state.city]).indexOf(state.district);
+  const stIdx = DATA.cities[state.city][state.district].indexOf(state.station);
+  const payload = `b-${prod.id}-${cityIdx}-${distIdx}-${stIdx}-${state.klad}`;
+  window.location.href = `https://t.me/${DATA.bot}?start=${payload}`;
+}
+
+function renderReviews() {
+  return `<div class="section"><h3>💌 Отзывы</h3>` +
+    DATA.reviews.map(r => `<div class="list-item">${esc(r)}</div>`).join("") +
+    `<p class="muted">Средняя оценка: 4.7 / 5</p></div>`;
+}
+
+function renderJobs() {
+  return `<div class="section"><h3>🕶 Трудоустройство</h3>` +
+    DATA.vacancies.map(v => `<div class="card">
+      <h3>${esc(v.name)}</h3>
+      <p class="desc">${esc(v.desc)}</p>
+      <p class="price">${esc(v.pay)}</p>
+      <button class="act" onclick="location.href='https://t.me/${DATA.bot}?start=vac-${v.id}'">Откликнуться в боте</button>
+    </div>`).join("") + `</div>`;
+}
+
+function renderSupport() {
+  return `<div class="section"><h3>🆘 Поддержка</h3>
+    <p class="muted">Операторы онлайн</p>` +
+    DATA.support.map(s => `<a class="btn" style="display:block;text-decoration:none;margin-bottom:8px" href="${esc(s.url)}" target="_blank">${esc(s.name)}</a>`).join("") +
+    `</div>`;
+}
+
+function renderAbout() {
+  return `<div class="section"><h3>ℹ️ О магазине</h3>
+    <p class="desc">${esc(DATA.about)}</p>
+    <h3>📜 Правила</h3>` +
+    DATA.rules.map(r => `<div class="list-item">${esc(r)}</div>`).join("") +
+    `<p class="muted">Баланс, заказы, промокоды и оплата — в боте.</p></div>`;
+}
+
+init();
+</script>
+</body>
+</html>
